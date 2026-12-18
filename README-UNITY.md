@@ -1,25 +1,29 @@
-# Voxel Military RPG — Unity migration scaffold
+# Voxel Military RPG — Unity migration
 
 This branch is the isolated Unity migration workspace. The original Three.js build remains on `main` and `legacy-threejs-backup`.
 
 ## Target architecture
 
-- `Hangar`: character preview and selection.
-- `BaseOverview`: isometric camera and freely movable building transforms. Grid snapping is optional and disabled by default.
-- `Gameplay`: reserved for the later playable exploration/objective slice.
-- `Boot`: startup scene placeholder.
+- `Hangar`: 3D character preview and selection.
+- `BaseOverview`: isometric 3D base management with free building movement, optional grid snapping, rotation, and local JSON saving.
+- `Gameplay`: first-person squad-scale exploration prototype with independent touch movement/look zones, keyboard/mouse fallback, sprint, jump, two squad followers, sequential proximity objectives, and XP.
+- `Boot`: startup placeholder.
 
-## Current implementation
+## Generate starter scenes
 
-- Base building transform selection, drag placement, optional grid snapping, 90-degree rotation, and JSON save.
-- Isometric base camera with desktop pan/zoom.
-- Hangar character preview selection.
-- Editor menu `Voxel RPG > Generate Starter Scenes` creates the four starter scenes.
+Open this folder in Unity 6000.3 LTS. From the Unity menu, choose `Voxel RPG > Generate Starter Scenes`. The command creates `Boot`, `Hangar`, `BaseOverview`, and `Gameplay` under `Assets/Scenes`.
 
-## Setup
+The Gameplay scene is blockout geometry generated at runtime by `GameplayBootstrap`; it is deliberately a systems-first greybox, not final art. Objective progression is currently a non-combat exploration/capture loop while the mobile controls and squad movement are validated.
 
-Open this folder with Unity **6000.3 LTS** and allow Package Manager to resolve `Packages/manifest.json`. Then run `Voxel RPG > Generate Starter Scenes` from the Unity menu. Add scene references to Build Profiles after the scenes have been generated.
+## Controls
+
+- Desktop: WASD, mouse look, Shift sprint, Space jump.
+- Mobile: drag on the left half of the screen to move; drag on the right half to look. Both touch zones are independent so movement and camera look can happen together.
 
 ## Validation status
 
-This cloud Box currently has Unity Hub but not the Unity Editor. It exposes a virtual display and no `/dev/dri` GPU device, and has 7.7 GB RAM. Automated source/manifest checks can run here, but an Editor compile, Android build, and visual touch-device test must be run on a machine with the Unity Editor and Android Build Support. Do not treat this scaffold as a verified APK.
+- Unity Personal license is active on the Box machine.
+- Unity Editor 6000.3.31f1 is installed.
+- The first batch-mode Editor import was terminated by the Box memory limit (exit 137) while importing URP/Input System package assets. No successful Editor compile or Android APK build is claimed yet.
+- Android Build Support/SDK/NDK/OpenJDK modules are not installed yet.
+- Static source and repository checks must pass before this branch is pushed. A real Editor compile and touch-device test remain required.

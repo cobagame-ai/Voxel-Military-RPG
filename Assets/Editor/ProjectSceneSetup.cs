@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using global::VoxelMilitaryRPG.Gameplay;
 
 namespace VoxelMilitaryRPG.EditorTools
 {
@@ -15,6 +16,13 @@ namespace VoxelMilitaryRPG.EditorTools
             CreateScene("Hangar");
             CreateScene("BaseOverview");
             CreateScene("Gameplay");
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene("Assets/Scenes/Boot.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/Hangar.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/BaseOverview.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/Gameplay.unity", true)
+            };
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -23,6 +31,11 @@ namespace VoxelMilitaryRPG.EditorTools
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             scene.name = sceneName;
+            if (sceneName == "Gameplay")
+            {
+                var root = new GameObject("GameplayBootstrap");
+                root.AddComponent<GameplayBootstrap>();
+            }
             if (sceneName == "BaseOverview")
             {
                 var camera = Camera.main;
@@ -33,6 +46,7 @@ namespace VoxelMilitaryRPG.EditorTools
                 ground.name = "BaseGround";
                 ground.transform.localScale = new Vector3(10f, 1f, 10f);
             }
+            System.IO.Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, $"Assets/Scenes/{sceneName}.unity");
         }
     }
