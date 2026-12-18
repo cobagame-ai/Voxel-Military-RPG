@@ -56,7 +56,7 @@ block(-15, 1.4, -7, 0.8, 2.8, 20, M.stone, true);
 block(15, 1.4, -7, 0.8, 2.8, 20, M.stone, true);
 block(-4, 0.55, -4, 1, 1, 1, M.crate, true);
 block(-2, 0.55, -4, 1, 1, 1, M.crate, true);
-block(10, 0.55, -5, 1, 1, 1, M.crate, true);
+block(12, 0.55, -3, 1, 1, 1, M.crate, true);
 
 function tree(x, z) {
   block(x, 1.2, z, 0.65, 2.4, 0.65, M.earth, true);
@@ -103,7 +103,7 @@ soldier(0, 12, 2);
 
 // Intel objects and mission beacon
 const intelItems = [];
-[[-4, -4], [-2, -4], [10, -5]].forEach(([x, z], i) => {
+[[-4, -4], [-2, -4], [12, -3]].forEach(([x, z], i) => {
   const item = new THREE.Group();
   item.position.set(x, 0, z);
   const core = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), M.intel);
