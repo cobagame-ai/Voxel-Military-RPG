@@ -46,7 +46,6 @@ namespace VoxelMilitaryRPG.Gameplay
                 var cameraObject = new GameObject("PlayerCamera");
                 cameraObject.tag = "MainCamera";
                 existingCamera = cameraObject.AddComponent<Camera>();
-                cameraObject.AddComponent<AudioListener>();
             }
             existingCamera.transform.SetParent(pivot, false);
             existingCamera.transform.localPosition = Vector3.zero;

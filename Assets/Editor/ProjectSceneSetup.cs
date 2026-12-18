@@ -24,7 +24,7 @@ namespace VoxelMilitaryRPG.EditorTools
                 new EditorBuildSettingsScene("Assets/Scenes/Gameplay.unity", true)
             };
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
+            EditorApplication.Exit(0);
         }
 
         private static void CreateScene(string sceneName)
