@@ -27,7 +27,16 @@ jobs:
         with:
           name: voxel-military-rpg-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish GitHub Release
+      - name: Publish release from main
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          target_commitish: main
+          name: Voxel Military RPG v0.1.${{ github.run_number }}
+          generate_release_notes: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish tagged release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
