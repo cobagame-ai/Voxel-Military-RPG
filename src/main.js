@@ -181,67 +181,95 @@ function interact() {
 }
 document.querySelector('#interact').addEventListener('click', interact);
 
+// Touch-first controls: independent movement and look pointers, so both work together.
+const LOOK_SENSITIVITY = 0.0032;
+const MAX_PITCH = 1.18;
 function look(dx, dy) {
-  yaw -= dx * 0.004;
-  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -1.2, 1.2);
+  yaw -= dx * LOOK_SENSITIVITY;
+  pitch = THREE.MathUtils.clamp(pitch - dy * LOOK_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
   player.rotation.y = yaw;
   camera.rotation.x = pitch;
 }
 
+const lookPad = document.querySelector('#look');
 let lookId = null;
 let lx = 0;
 let ly = 0;
-renderer.domElement.addEventListener('pointerdown', e => {
-  if (e.clientX > innerWidth * 0.42) {
-    lookId = e.pointerId;
-    lx = e.clientX;
-    ly = e.clientY;
-    renderer.domElement.setPointerCapture(e.pointerId);
-  }
+lookPad.addEventListener('pointerdown', e => {
+  if (lookId !== null) return;
+  lookId = e.pointerId;
+  lx = e.clientX;
+  ly = e.clientY;
+  lookPad.setPointerCapture(e.pointerId);
+  e.preventDefault();
 });
-renderer.domElement.addEventListener('pointermove', e => {
-  if (e.pointerId === lookId) {
-    look(e.clientX - lx, e.clientY - ly);
-    lx = e.clientX;
-    ly = e.clientY;
-  }
+lookPad.addEventListener('pointermove', e => {
+  if (e.pointerId !== lookId) return;
+  look(e.clientX - lx, e.clientY - ly);
+  lx = e.clientX;
+  ly = e.clientY;
 });
-renderer.domElement.addEventListener('pointerup', e => { if (e.pointerId === lookId) lookId = null; });
-renderer.domElement.addEventListener('pointercancel', e => { if (e.pointerId === lookId) lookId = null; });
+function endLook(e) {
+  if (e.pointerId === lookId) lookId = null;
+}
+lookPad.addEventListener('pointerup', endLook);
+lookPad.addEventListener('pointercancel', endLook);
 
 const keys = new Set();
-addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(key)) e.preventDefault();
+  keys.add(key);
+});
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => { keys.clear(); resetStick(); sprintHeld = false; });
 
 const stick = document.querySelector('#stick');
 const knob = document.querySelector('#knob');
 let stickId = null;
+const STICK_RADIUS = 42;
+const STICK_DEADZONE = 0.09;
 function stickMove(e) {
   const rect = stick.getBoundingClientRect();
   let dx = e.clientX - rect.left - rect.width / 2;
   let dy = e.clientY - rect.top - rect.height / 2;
   const length = Math.hypot(dx, dy);
-  const max = 42;
-  if (length > max) {
-    dx = dx / length * max;
-    dy = dy / length * max;
+  if (length > STICK_RADIUS) {
+    dx = dx / length * STICK_RADIUS;
+    dy = dy / length * STICK_RADIUS;
   }
-  move = { x: dx / max, y: dy / max };
+  const magnitude = Math.min(length / STICK_RADIUS, 1);
+  if (magnitude < STICK_DEADZONE) move = { x: 0, y: 0 };
+  else {
+    const scaled = (magnitude - STICK_DEADZONE) / (1 - STICK_DEADZONE);
+    move = { x: dx / Math.max(length, 0.001) * scaled, y: dy / Math.max(length, 0.001) * scaled };
+  }
   knob.style.transform = `translate(${dx}px, ${dy}px)`;
 }
 stick.addEventListener('pointerdown', e => {
+  if (stickId !== null) return;
   stickId = e.pointerId;
   stick.setPointerCapture(e.pointerId);
   stickMove(e);
+  e.preventDefault();
 });
 stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickMove(e); });
-function resetStick() {
+function resetStick(e) {
+  if (e && e.pointerId !== stickId) return;
   stickId = null;
   move = { x: 0, y: 0 };
   knob.style.transform = 'translate(0,0)';
 }
 stick.addEventListener('pointerup', resetStick);
 stick.addEventListener('pointercancel', resetStick);
+
+const sprintButton = document.querySelector('#sprint');
+let sprintHeld = false;
+sprintButton.addEventListener('pointerdown', e => { sprintHeld = true; sprintButton.classList.add('active'); sprintButton.setPointerCapture(e.pointerId); e.preventDefault(); });
+function stopSprint() { sprintHeld = false; sprintButton.classList.remove('active'); }
+sprintButton.addEventListener('pointerup', stopSprint);
+sprintButton.addEventListener('pointercancel', stopSprint);
+sprintButton.addEventListener('lostpointercapture', stopSprint);
 
 // Circle-vs-AABB collision with axis sliding.
 const PLAYER_RADIUS = 0.38;
@@ -266,12 +294,14 @@ const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.04);
-  const forward = (keys.has('w') ? -1 : 0) + (keys.has('s') ? 1 : 0) + move.y;
-  const side = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + move.x;
+  const forward = (keys.has('w') || keys.has('arrowup') ? -1 : 0) + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) + move.y;
+  const side = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0) + move.x;
   const direction = new THREE.Vector3(side, 0, forward);
   if (direction.lengthSq() > 1) direction.normalize();
   direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-  movePlayer(direction.x * dt * 6, direction.z * dt * 6);
+  const sprinting = sprintHeld || keys.has('shift');
+  const speed = sprinting ? 8.2 : 5.2;
+  movePlayer(direction.x * dt * speed, direction.z * dt * speed);
 
   for (const ally of squad) {
     const target = player.position.clone().add(ally.offset.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
