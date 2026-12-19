@@ -7,6 +7,7 @@ namespace VoxelMilitaryRPG.Gameplay
         private static Material MakeMaterial(Color color)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (shader == null) throw new System.InvalidOperationException("No compatible Lit shader is available. Check the active render pipeline.");
             var material = new Material(shader);
             material.color = color;
             return material;
